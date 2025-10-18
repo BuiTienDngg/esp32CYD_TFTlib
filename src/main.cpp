@@ -13,29 +13,32 @@ uint16_t HMIN = 321, HMAX = 3679, VMIN = 485, VMAX = 3650;
 #define XYSWAP 1
 enum ScreenMode { HOME, DRAW, SETTINGS, ABOUT };
 ScreenMode currentScreen = HOME;
+
 //--- Giao diện ---
 int toolbarHeight = 40;
 int currentColor = TFT_WHITE;
 int brushSize = 3;
 uint16_t bgColor = TFT_BLACK;
-int selectedColorIndex = 6; // Màu trắng mặc định (index = 6)
+int selectedColorIndex = 6; // Màu trắng mặc định
 int indexPressedEraser = 0;
 long long lastTime = 0;
-//--- Bảng màu ---
-uint16_t colors[8] = {
+
+//--- Bảng màu (thêm màu GRAY ở cuối) ---
+uint16_t colors[9] = {
   TFT_RED, TFT_GREEN, TFT_BLUE, TFT_YELLOW,
-  TFT_CYAN, TFT_MAGENTA, TFT_WHITE, TFT_BLACK
+  TFT_CYAN, TFT_MAGENTA, TFT_WHITE, TFT_BLACK, TFT_DARKGREY
 };
+
+//--- Nút back ---
 void drawBackButton() {
   int x = 5, y = 210, size = 25;
   tft.fillRoundRect(x, y, size, size, 4, TFT_RED);
   tft.drawRoundRect(x, y, size, size, 4, TFT_WHITE);
-
-  // Mũi tên "<"
   tft.drawLine(x + 16, y + 6, x + 9, y + 12, TFT_WHITE);
   tft.drawLine(x + 9, y + 12, x + 16, y + 18, TFT_WHITE);
 }
-//--- Vẽ thanh công cụ ---
+
+//--- Thanh công cụ ---
 void drawToolbar() {
   tft.fillRect(0, 0, TFT_HOR_RES, toolbarHeight, TFT_DARKGREY);
   tft.drawRect(0, 0, TFT_HOR_RES, toolbarHeight, TFT_WHITE);
@@ -43,17 +46,13 @@ void drawToolbar() {
   // Ô Brush
   tft.fillRect(5, 5, 90, brushSize * 2, TFT_NAVY);
   tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
-  tft.drawCentreString("Brush", 50, 23, 2);
+  tft.drawCentreString("Brush", 20, 27, 1);
   tft.setTextColor(TFT_YELLOW, TFT_DARKGREY);
-  tft.drawCentreString(String(brushSize), 75, 23, 2);
+  tft.drawCentreString(String(brushSize), 45, 27, 1);
 
-  // // Hiển thị hình tròn mô phỏng nét vẽ
-  // tft.fillCircle(25, 20, brushSize, TFT_BLUE);
-  // tft.drawRect(5, 5, 90, 30, TFT_WHITE);  // viền ô Brush
-
-  // Ô chọn màu (rộng hơn)
-  int boxW = 25;
-  for (int i = 0; i < 8; i++) {
+  // Ô chọn màu (rộng hơn) — cập nhật thành 9 ô
+  int boxW = 23;
+  for (int i = 0; i < 9; i++) {
     int x = 110 + i * boxW;
     tft.fillRect(x, 5, boxW, 30, colors[i]);
 
@@ -65,9 +64,10 @@ void drawToolbar() {
       tft.drawRect(x, 5, boxW, 30, TFT_BLACK);
     }
   }
-  // Vẽ nút Back nhỏ ở góc phải dưới
   drawBackButton();
 }
+
+//--- Màn hình chính ---
 void drawHomeScreen() {
   tft.fillScreen(TFT_BLACK);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -89,6 +89,7 @@ void drawHomeScreen() {
   tft.drawRoundRect(60, 170, 200, 40, 8, TFT_WHITE);
   tft.drawCentreString("About", 160, 180, 2);
 }
+
 void setup() {
   Serial.begin(115200);
   tft.init();
@@ -105,7 +106,8 @@ void loop() {
     int x = touch.X();
     int y = touch.Y();
     Serial.printf("x: %d, y: %d \r\n", x, y);
-    // ========== MÀN HÌNH CHÍNH ==========
+
+    // --- Màn hình chính ---
     if (currentScreen == HOME) {
       if (x > 60 && x < 260 && y > 70 && y < 110) {
         currentScreen = DRAW;
@@ -132,14 +134,17 @@ void loop() {
         currentScreen = HOME;
       }
     }
-    // ========== MÀN HÌNH VẼ ==========
+
+    // --- Màn hình vẽ ---
     else if (currentScreen == DRAW) {
-      // Nếu bấm trên thanh công cụ
-        if (x < 20 && y > 210) {
-          currentScreen = HOME;
-          drawHomeScreen();
-          delay(300);
-        }else if (y < toolbarHeight) {
+      // Nút Back ở góc trái dưới
+      if (x < 35 && y > 210) {
+        currentScreen = HOME;
+        drawHomeScreen();
+        delay(300);
+      }
+      // Thanh công cụ
+      else if (y < toolbarHeight) {
         // Ô Brush
         if (x >= 5 && x < 95) {
           brushSize += 1;
@@ -148,27 +153,25 @@ void loop() {
           delay(150);
         }
         // Ô chọn màu
-        else if (x >= 110 && x < 110 + 8 * 25) {
-          int index = (x - 110) / 25;
+        else if (x >= 110 && x < 110 + 9 * 23) {
+          int index = (x - 110) / 23;
           currentColor = colors[index];
           selectedColorIndex = index;
           drawToolbar();
           delay(250);
           Serial.printf("ô được nhấn: %d \r\n", currentColor);
-          if(currentColor == 0){
+          if (currentColor == 0) {
             indexPressedEraser++;
           }
-          if(indexPressedEraser > 1){
-              tft.fillScreen(bgColor);
-              drawToolbar();
-              Serial.println("🧹 Cleared screen!");
-              indexPressedEraser = 0;
+          if (indexPressedEraser > 1) {
+            tft.fillScreen(bgColor);
+            drawToolbar();
+            Serial.println("🧹 Cleared screen!");
+            indexPressedEraser = 0;
           }
-          
         }
-      }
-      // Nếu bấm trong vùng vẽ
-      else {
+      } else {
+        // Vẽ nét
         tft.fillCircle(x, y, brushSize, currentColor);
       }
     }
