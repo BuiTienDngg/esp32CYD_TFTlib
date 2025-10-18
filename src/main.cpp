@@ -27,7 +27,7 @@ uint16_t colors[8] = {
   TFT_CYAN, TFT_MAGENTA, TFT_WHITE, TFT_BLACK
 };
 void drawBackButton() {
-  int x = 290, y = 210, size = 25;
+  int x = 5, y = 210, size = 25;
   tft.fillRoundRect(x, y, size, size, 4, TFT_RED);
   tft.drawRoundRect(x, y, size, size, 4, TFT_WHITE);
 
@@ -42,10 +42,10 @@ void drawToolbar() {
 
   // Ô Brush
   tft.fillRect(5, 5, 90, brushSize * 2, TFT_NAVY);
-  tft.setTextColor(TFT_WHITE, TFT_NAVY);
-  tft.drawCentreString("Brush", 50, 8, 2);
-  tft.setTextColor(TFT_YELLOW, TFT_NAVY);
-  tft.drawCentreString(String(brushSize), 75, 10, 2);
+  tft.setTextColor(TFT_WHITE, TFT_DARKGREY);
+  tft.drawCentreString("Brush", 50, 23, 2);
+  tft.setTextColor(TFT_YELLOW, TFT_DARKGREY);
+  tft.drawCentreString(String(brushSize), 75, 23, 2);
 
   // // Hiển thị hình tròn mô phỏng nét vẽ
   // tft.fillCircle(25, 20, brushSize, TFT_BLUE);
@@ -135,7 +135,7 @@ void loop() {
     // ========== MÀN HÌNH VẼ ==========
     else if (currentScreen == DRAW) {
       // Nếu bấm trên thanh công cụ
-        if (x > 290 && y > 210) {
+        if (x < 20 && y > 210) {
           currentScreen = HOME;
           drawHomeScreen();
           delay(300);
